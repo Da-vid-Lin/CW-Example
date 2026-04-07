@@ -1,52 +1,48 @@
 /**
- * Write a description of class Typist here.
+ * Represents a single competitor in a typing race.
  *
- * Starter code generously abandoned by Ty Posaurus, your predecessor,
- * who typed with two fingers and considered that "good enough".
- * He left a sticky note: "the slide-back thing is optional probably".
- * It is not optional. Good luck.
- *
- * @author (your name)
- * @version (a version number or a date)
+ * @author robel
+ * @version 1.0
  */
 public class Typist
 {
-    // Fields of class Typist
-    // Hint: you will need six fields. Think carefully about their types.
-    // One of them tracks how far along the passage the typist has reached.
-    // Another tracks whether the typist is currently burnt out.
-    // A third tracks HOW MANY turns of burnout remain (not just whether they are burnt out).
-    // The remaining three should be fairly obvious.
+    // Six fields as required by the spec
+    private String name;
+    private char symbol;
+    private int progress;
+    private boolean burntOut;
+    private int burnoutTurnsRemaining;
+    private double accuracy;
 
 
-
-
-    // Constructor of class Typist
     /**
      * Constructor for objects of class Typist.
      * Creates a new typist with a given symbol, name, and accuracy rating.
      *
-     * @param typistSymbol  a single Unicode character representing this typist (e.g. '①', '②', '③')
-     * @param typistName    the name of the typist (e.g. "TURBOFINGERS")
+     * @param typistSymbol   a single Unicode character representing this typist
+     * @param typistName     the name of the typist
      * @param typistAccuracy the typist's accuracy rating, between 0.0 and 1.0
      */
     public Typist(char typistSymbol, String typistName, double typistAccuracy)
     {
-
+        symbol = typistSymbol;
+        name = typistName;
+        progress = 0;
+        burntOut = false;
+        burnoutTurnsRemaining = 0;
+        setAccuracy(typistAccuracy); // use setter so clamping is applied from the start
     }
 
 
-    // Methods of class Typist
-
     /**
      * Sets this typist into a burnout state for a given number of turns.
-     * A burnt-out typist cannot type until their burnout has worn off.
      *
      * @param turns the number of turns the burnout will last
      */
     public void burnOut(int turns)
     {
-
+        burntOut = true;
+        burnoutTurnsRemaining = turns;
     }
 
     /**
@@ -56,7 +52,14 @@ public class Typist
      */
     public void recoverFromBurnout()
     {
-
+        if (burntOut)
+        {
+            burnoutTurnsRemaining--;
+            if (burnoutTurnsRemaining == 0)
+            {
+                burntOut = false;
+            }
+        }
     }
 
     /**
@@ -66,19 +69,17 @@ public class Typist
      */
     public double getAccuracy()
     {
-        return 0.0; // placeholder - replace with correct implementation
+        return accuracy;
     }
 
     /**
      * Returns the typist's current progress through the passage.
-     * Progress is measured in characters typed correctly so far.
-     * Note: this value can decrease if the typist mistypes.
      *
      * @return progress as a non-negative integer
      */
     public int getProgress()
     {
-        return 0; // placeholder - replace with correct implementation
+        return progress;
     }
 
     /**
@@ -88,7 +89,7 @@ public class Typist
      */
     public String getName()
     {
-        return ""; // placeholder - replace with correct implementation
+        return name;
     }
 
     /**
@@ -98,7 +99,7 @@ public class Typist
      */
     public char getSymbol()
     {
-        return ' '; // placeholder - replace with correct implementation
+        return symbol;
     }
 
     /**
@@ -109,7 +110,7 @@ public class Typist
      */
     public int getBurnoutTurnsRemaining()
     {
-        return 0; // placeholder - replace with correct implementation
+        return burnoutTurnsRemaining;
     }
 
     /**
@@ -118,7 +119,9 @@ public class Typist
      */
     public void resetToStart()
     {
-
+        progress = 0;
+        burntOut = false;
+        burnoutTurnsRemaining = 0;
     }
 
     /**
@@ -128,38 +131,52 @@ public class Typist
      */
     public boolean isBurntOut()
     {
-        return false; // placeholder - replace with correct implementation
+        return burntOut;
     }
 
     /**
      * Advances the typist forward by one character along the passage.
-     * Should only be called when the typist is not burnt out.
      */
     public void typeCharacter()
     {
-
+        progress++;
     }
 
     /**
-     * Moves the typist backwards by a given number of characters (a mistype).
-     * Progress cannot go below zero — the typist cannot slide off the start.
+     * Moves the typist backwards by a given number of characters.
+     * Progress cannot go below zero.
      *
      * @param amount the number of characters to slide back (must be positive)
      */
     public void slideBack(int amount)
     {
-
+        progress -= amount;
+        if (progress < 0)
+        {
+            progress = 0;
+        }
     }
 
     /**
      * Sets the accuracy rating of the typist.
-     * Values below 0.0 should be set to 0.0; values above 1.0 should be set to 1.0.
+     * Values below 0.0 are clamped to 0.0; values above 1.0 are clamped to 1.0.
      *
      * @param newAccuracy the new accuracy rating
      */
     public void setAccuracy(double newAccuracy)
     {
-
+        if (newAccuracy < 0.0)
+        {
+            accuracy = 0.0;
+        }
+        else if (newAccuracy > 1.0)
+        {
+            accuracy = 1.0;
+        }
+        else
+        {
+            accuracy = newAccuracy;
+        }
     }
 
     /**
@@ -169,7 +186,6 @@ public class Typist
      */
     public void setSymbol(char newSymbol)
     {
-
+        symbol = newSymbol;
     }
-
 }

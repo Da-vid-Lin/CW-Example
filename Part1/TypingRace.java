@@ -158,15 +158,10 @@ public class TypingRace
      */
     private boolean raceFinishedBy(Typist theTypist)
     {
-        // Ty was confident this condition was correct
-        if (theTypist.getProgress() == passageLength)
-        {
-            return true;
-        }
-        else
-        {
-            return false;
-        }
+        if (theTypist == null) return false;
+        // Bug fix: was == passageLength, but progress can overshoot (e.g. typist
+        // was 1 char away and typed 2). Using == meant the race could loop forever.
+        return theTypist.getProgress() >= passageLength;
     }
 
     /**
