@@ -140,8 +140,10 @@ public class TypingRace
             theTypist.typeCharacter();
         }
 
-        // Mistype check — the probability should reflect the typist's accuracy
-        if (Math.random() < theTypist.getAccuracy() * MISTYPE_BASE_CHANCE)
+        // Mistype check — less accurate typists mistype more often.
+        // Bug fix: was multiplying by accuracy, so better typists mistyped MORE.
+        // Using (1 - accuracy) so the probability decreases as accuracy increases.
+        if (Math.random() < (1.0 - theTypist.getAccuracy()) * MISTYPE_BASE_CHANCE)
         {
             theTypist.slideBack(SLIDE_BACK_AMOUNT);
         }
