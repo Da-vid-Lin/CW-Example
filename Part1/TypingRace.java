@@ -78,10 +78,12 @@ public class TypingRace
     {
         boolean finished = false;
 
-        // Reset all typists to the start of the passage
-        // (Ty was in a hurry here)
-        seat1Typist.resetToStart();
-        seat2Typist.resetToStart();
+        // Reset all seated typists to the start of the passage
+        // Bug fix: seat3Typist was never reset. Also added null checks
+        // so the race works even if fewer than 3 seats are filled.
+        if (seat1Typist != null) seat1Typist.resetToStart();
+        if (seat2Typist != null) seat2Typist.resetToStart();
+        if (seat3Typist != null) seat3Typist.resetToStart();
 
         while (!finished)
         {
@@ -123,6 +125,8 @@ public class TypingRace
      */
     private void advanceTypist(Typist theTypist)
     {
+        if (theTypist == null) return;
+
         if (theTypist.isBurntOut())
         {
             // Recovering from burnout — skip this turn
@@ -205,6 +209,8 @@ public class TypingRace
      */
     private void printSeat(Typist theTypist)
     {
+        if (theTypist == null) return;
+
         int spacesBefore = theTypist.getProgress();
         int spacesAfter  = passageLength - theTypist.getProgress();
 
