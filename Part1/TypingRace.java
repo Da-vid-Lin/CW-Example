@@ -107,7 +107,21 @@ public class TypingRace
             } catch (Exception e) {}
         }
 
-        // TODO (Task 2a): Print the winner's name here
+        // Find and announce the winner, then slightly boost their accuracy
+        Typist winner = null;
+        if (raceFinishedBy(seat1Typist)) winner = seat1Typist;
+        else if (raceFinishedBy(seat2Typist)) winner = seat2Typist;
+        else if (raceFinishedBy(seat3Typist)) winner = seat3Typist;
+
+        if (winner != null)
+        {
+            double oldAccuracy = winner.getAccuracy();
+            winner.setAccuracy(oldAccuracy + 0.02); // small reward for winning
+            System.out.println();
+            System.out.println("  And the winner is... " + winner.getName() + "!");
+            System.out.printf("  Final accuracy: %.2f (improved from %.2f)%n",
+                winner.getAccuracy(), oldAccuracy);
+        }
     }
 
     /**
@@ -153,6 +167,7 @@ public class TypingRace
         if (Math.random() < 0.05 * theTypist.getAccuracy() * theTypist.getAccuracy())
         {
             theTypist.burnOut(BURNOUT_DURATION);
+            theTypist.setAccuracy(theTypist.getAccuracy() - 0.02); // burnout takes a toll
         }
     }
 
