@@ -9,8 +9,8 @@ import java.lang.Math;
  * two-finger technique". He assured us the code was "basically done".
  * We have found evidence to the contrary.
  *
- * @author TyPosaurus
- * @version 0.7 (the other 0.3 is left as an exercise for the reader)
+ * @author TyPosaurus (bugs), robel (fixes)
+ * @version 1.0
  */
 public class TypingRace
 {
@@ -20,10 +20,9 @@ public class TypingRace
     private Typist seat3Typist;
 
     // Accuracy thresholds for mistype and burnout events
-    // (Ty tuned these values "by feel". They may need adjustment.)
     private static final double MISTYPE_BASE_CHANCE = 0.3;
     private static final int    SLIDE_BACK_AMOUNT   = 2;
-    private static final int    BURNOUT_DURATION     = 3;
+    private static final int    BURNOUT_DURATION    = 3;
 
     /**
      * Constructor for objects of class TypingRace.
@@ -44,7 +43,7 @@ public class TypingRace
      * Seats a typist at the given seat number (1, 2, or 3).
      *
      * @param theTypist  the typist to seat
-     * @param seatNumber the seat to place them in (1–3)
+     * @param seatNumber the seat to place them in (1-3)
      */
     public void addTypist(Typist theTypist, int seatNumber)
     {
@@ -62,7 +61,7 @@ public class TypingRace
         }
         else
         {
-            System.out.println("Cannot seat typist at seat " + seatNumber + " — there is no such seat.");
+            System.out.println("Cannot seat typist at seat " + seatNumber + " -- there is no such seat.");
         }
     }
 
@@ -70,53 +69,47 @@ public class TypingRace
      * Starts the typing race.
      * All typists are reset to the beginning, then the simulation runs
      * turn by turn until one typist completes the full passage.
-     *
-     * Note from Ty: "I didn't bother printing the winner at the end,
-     * you can probably figure that out yourself."
+     * The winner's name is announced at the end.
      */
     public void startRace()
     {
         boolean finished = false;
 
-        // Reset all seated typists to the start of the passage
-        // Bug fix: seat3Typist was never reset. Also added null checks
-        // so the race works even if fewer than 3 seats are filled.
+        // Bug fix: seat3Typist.resetToStart() was missing entirely.
+        // Also added null checks so the race works with fewer than 3 typists.
         if (seat1Typist != null) seat1Typist.resetToStart();
         if (seat2Typist != null) seat2Typist.resetToStart();
         if (seat3Typist != null) seat3Typist.resetToStart();
 
         while (!finished)
         {
-            // Advance each typist by one turn
-            advanceTypist(seat1Typist);
-            advanceTypist(seat2Typist);
-            advanceTypist(seat3Typist);
+            // Advance each typist; capture whether they mistyped this turn for display
+            boolean s1Mistyped = advanceTypist(seat1Typist);
+            boolean s2Mistyped = advanceTypist(seat2Typist);
+            boolean s3Mistyped = advanceTypist(seat3Typist);
 
-            // Print the current state of the race
-            printRace();
+            printRace(s1Mistyped, s2Mistyped, s3Mistyped);
 
-            // Check if any typist has finished the passage
-            if ( raceFinishedBy(seat1Typist) || raceFinishedBy(seat2Typist) || raceFinishedBy(seat3Typist) )
+            if (raceFinishedBy(seat1Typist) || raceFinishedBy(seat2Typist) || raceFinishedBy(seat3Typist))
             {
                 finished = true;
             }
 
-            // Wait 200ms between turns so the animation is visible
             try {
                 TimeUnit.MILLISECONDS.sleep(200);
             } catch (Exception e) {}
         }
 
-        // Find and announce the winner, then slightly boost their accuracy
+        // Find and announce the winner, then boost their accuracy slightly
         Typist winner = null;
-        if (raceFinishedBy(seat1Typist)) winner = seat1Typist;
+        if (raceFinishedBy(seat1Typist))      winner = seat1Typist;
         else if (raceFinishedBy(seat2Typist)) winner = seat2Typist;
         else if (raceFinishedBy(seat3Typist)) winner = seat3Typist;
 
         if (winner != null)
         {
             double oldAccuracy = winner.getAccuracy();
-            winner.setAccuracy(oldAccuracy + 0.02); // small reward for winning
+            winner.setAccuracy(oldAccuracy + 0.02);
             System.out.println();
             System.out.println("  And the winner is... " + winner.getName() + "!");
             System.out.printf("  Final accuracy: %.2f (improved from %.2f)%n",
@@ -126,49 +119,44 @@ public class TypingRace
 
     /**
      * Simulates one turn for a typist.
-     *
-     * If the typist is burnt out, they recover one turn's worth and skip typing.
-     * Otherwise:
-     *   - They may type a character (advancing progress) based on their accuracy.
-     *   - They may mistype (sliding back) — the chance of a mistype should decrease
-     *     for more accurate typists.
-     *   - They may burn out — more likely for very high-accuracy typists
-     *     who are pushing themselves too hard.
+     * Returns true if the typist mistyped this turn (used to show [<] in the display).
      *
      * @param theTypist the typist to advance
+     * @return true if the typist slid back due to a mistype
      */
-    private void advanceTypist(Typist theTypist)
+    private boolean advanceTypist(Typist theTypist)
     {
-        if (theTypist == null) return;
+        if (theTypist == null) return false;
 
         if (theTypist.isBurntOut())
         {
-            // Recovering from burnout — skip this turn
             theTypist.recoverFromBurnout();
-            return;
+            return false;
         }
 
-        // Attempt to type a character
+        boolean mistyped = false;
+
         if (Math.random() < theTypist.getAccuracy())
         {
             theTypist.typeCharacter();
         }
 
-        // Mistype check — less accurate typists mistype more often.
-        // Bug fix: was multiplying by accuracy, so better typists mistyped MORE.
-        // Using (1 - accuracy) so the probability decreases as accuracy increases.
+        // Bug fix: was accuracy * MISTYPE_BASE_CHANCE, meaning better typists mistyped MORE.
+        // Fixed to (1 - accuracy) so lower accuracy = higher mistype chance.
         if (Math.random() < (1.0 - theTypist.getAccuracy()) * MISTYPE_BASE_CHANCE)
         {
             theTypist.slideBack(SLIDE_BACK_AMOUNT);
+            mistyped = true;
         }
 
-        // Burnout check — pushing too hard increases burnout risk
-        // (probability scales with accuracy squared, capped at ~0.05)
+        // Burnout check - pushing too hard increases risk (scales with accuracy squared)
         if (Math.random() < 0.05 * theTypist.getAccuracy() * theTypist.getAccuracy())
         {
             theTypist.burnOut(BURNOUT_DURATION);
             theTypist.setAccuracy(theTypist.getAccuracy() - 0.02); // burnout takes a toll
         }
+
+        return mistyped;
     }
 
     /**
@@ -180,79 +168,90 @@ public class TypingRace
     private boolean raceFinishedBy(Typist theTypist)
     {
         if (theTypist == null) return false;
-        // Bug fix: was == passageLength, but progress can overshoot (e.g. typist
-        // was 1 char away and typed 2). Using == meant the race could loop forever.
+        // Bug fix: was == passageLength. Progress can overshoot, so == could
+        // miss the finish entirely and loop forever. Changed to >=.
         return theTypist.getProgress() >= passageLength;
     }
 
     /**
      * Prints the current state of the race to the terminal.
-     * Shows each typist's position along the passage, burnout state,
-     * and a WPM estimate based on current progress.
+     *
+     * @param s1Mistyped true if seat1 typist mistyped this turn
+     * @param s2Mistyped true if seat2 typist mistyped this turn
+     * @param s3Mistyped true if seat3 typist mistyped this turn
      */
-    private void printRace()
+    private void printRace(boolean s1Mistyped, boolean s2Mistyped, boolean s3Mistyped)
     {
-        System.out.print('\u000C'); // Clear terminal
+        System.out.print(''); // Clear terminal
 
-        System.out.println("  TYPING RACE — passage length: " + passageLength + " chars");
+        System.out.println("  TYPING RACE -- passage length: " + passageLength + " chars");
         multiplePrint('=', passageLength + 3);
         System.out.println();
 
-        printSeat(seat1Typist);
+        printSeat(seat1Typist, s1Mistyped);
         System.out.println();
 
-        printSeat(seat2Typist);
+        printSeat(seat2Typist, s2Mistyped);
         System.out.println();
 
-        printSeat(seat3Typist);
+        printSeat(seat3Typist, s3Mistyped);
         System.out.println();
 
         multiplePrint('=', passageLength + 3);
         System.out.println();
-        System.out.println("  [zz] = burnt out    [<] = just mistyped");
+        System.out.println("  [~] = burnt out    [<] = just mistyped");
     }
 
     /**
      * Prints a single typist's lane.
+     * Shows [~] after the symbol when burnt out, [<] when they just mistyped.
      *
-     * Examples:
-     *   |          ⌨           | TURBOFINGERS (Accuracy: 0.85)
-     *   |    [zz]              | HUNT_N_PECK  (Accuracy: 0.40) BURNT OUT (2 turns)
-     *
-     * Note: Ty forgot to show when a typist has just mistyped. That would
-     * be a nice improvement — perhaps a [<] marker after their symbol.
-     *
-     * @param theTypist the typist whose lane to print
+     * @param theTypist   the typist whose lane to print
+     * @param justMistyped true if this typist mistyped on the current turn
      */
-    private void printSeat(Typist theTypist)
+    private void printSeat(Typist theTypist, boolean justMistyped)
     {
         if (theTypist == null) return;
 
-        int spacesBefore = theTypist.getProgress();
-        int spacesAfter  = passageLength - theTypist.getProgress();
+        // Cap spacesBefore so a finishing typist doesn't overflow the lane
+        int spacesBefore = Math.min(theTypist.getProgress(), passageLength);
+        int spacesAfter  = passageLength - spacesBefore;
 
         System.out.print('|');
         multiplePrint(' ', spacesBefore);
 
-        // Always show the typist's symbol so they can be identified on screen.
-        // Append ~ when burnt out so the state is visible without hiding identity.
         System.out.print(theTypist.getSymbol());
+
         if (theTypist.isBurntOut())
         {
+            System.out.print('[');
             System.out.print('~');
-            spacesAfter--; // symbol + ~ together take two characters
+            System.out.print(']');
+            spacesAfter -= 3;
+        }
+        else if (justMistyped)
+        {
+            System.out.print('[');
+            System.out.print('<');
+            System.out.print(']');
+            spacesAfter -= 3;
         }
 
-        multiplePrint(' ', spacesAfter);
+        multiplePrint(' ', Math.max(0, spacesAfter));
         System.out.print('|');
         System.out.print(' ');
 
-        // Print name and accuracy
         if (theTypist.isBurntOut())
         {
             System.out.print(theTypist.getName()
                 + " (Accuracy: " + theTypist.getAccuracy() + ")"
                 + " BURNT OUT (" + theTypist.getBurnoutTurnsRemaining() + " turns)");
+        }
+        else if (justMistyped)
+        {
+            System.out.print(theTypist.getName()
+                + " (Accuracy: " + theTypist.getAccuracy() + ")"
+                + " <- just mistyped");
         }
         else
         {
