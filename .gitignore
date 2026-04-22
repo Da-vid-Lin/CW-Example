@@ -1,0 +1,13 @@
+# Compiled Java
+*.class
+
+# macOS
+.DS_Store
+
+# IDE folders
+.idea/
+.vscode/
+*.iml
+
+# Claude Code
+.claude/
