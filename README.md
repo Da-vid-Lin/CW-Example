@@ -50,7 +50,7 @@ javac Typist.java TypingRace.java Main.java
 ```bash
 java Main 6
 ```
-
+__
 ### Run individual tests
 
 ```bash
